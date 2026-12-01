@@ -1,0 +1,51 @@
+name: Build KokpitNav iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Depoyu İndir (Checkout)
+        uses: actions/checkout@v4
+
+      - name: Xcode Sürümünü Kontrol Et
+        run: |
+          xcodebuild -version
+
+      - name: XcodeGen Kur ve Xcode Projesi Oluştur
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: iOS Uygulamasını Derle (İmzasız Release)
+        run: |
+          xcodebuild \
+            -project KokpitNav.xcodeproj \
+            -scheme KokpitNav \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: .ipa Paketi Oluştur
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/KokpitNav.app Payload/
+          zip -r KokpitNav.ipa Payload
+          ls -lh KokpitNav.ipa
+
+      - name: KokpitNav.ipa Dosyasını Yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: KokpitNav-IPA
+          path: KokpitNav.ipa
+          retention-days: 30
